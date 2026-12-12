@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PoE 2 Build Advisor</title>
+<style>
+  :root {
+    --bg: #12100e; --painel: #1c1916; --painel2: #24201c; --borda: #3a332b;
+    --texto: #ece6da; --suave: #a99f8f; --ouro: #d9a441; --ouro2: #f2c66d;
+    --verde: #7fc28a; --azul: #7fa8d9; --vermelho: #e07b5f;
+    --raio: 10px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--texto); font: 16px/1.55 system-ui, "Segoe UI", sans-serif; }
+  a { color: var(--ouro2); }
+  button { font: inherit; cursor: pointer; }
+  .container { max-width: 1060px; margin: 0 auto; padding: 0 20px; }
+
+  /* ---------- início ---------- */
+  .hero { min-height: 100vh; display: flex; align-items: center; }
+  .hero h1 { font-size: clamp(34px, 5vw, 54px); line-height: 1.1; margin: 0 0 16px; color: var(--ouro2); letter-spacing: -.01em; }
+  .hero p.lead { font-size: 19px; color: var(--suave); max-width: 640px; margin: 0 0 32px; }
+  .passos { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin: 40px 0 0; }
+  .passo { background: var(--painel); border: 1px solid var(--borda); border-radius: var(--raio); padding: 16px; }
+  .passo b { display: block; color: var(--ouro); margin-bottom: 4px; }
+  .passo span { color: var(--suave); font-size: 15px; }
+  .btn { background: var(--ouro); color: #1a140c; border: 0; border-radius: 8px; padding: 13px 22px; font-weight: 650; }
+  .btn:hover { background: var(--ouro2); }
+  .btn:disabled { opacity: .55; cursor: wait; }
+  .btn.sec { background: transparent; color: var(--texto); border: 1px solid var(--borda); }
+  .btn.sec:hover { border-color: var(--ouro); }
+
+  /* ---------- modal ---------- */
+  .fundo { position: fixed; inset: 0; background: rgba(0,0,0,.72); display: none; align-items: flex-start; justify-content: center; padding: 5vh 16px; overflow-y: auto; z-index: 10; }
+  .fundo.aberto { display: flex; }
+  .modal { background: var(--painel); border: 1px solid var(--borda); border-radius: 14px; width: 100%; max-width: 680px; padding: 26px; }
+  .modal h2 { margin: 0 0 4px; color: var(--ouro2); }
+  .modal .sub { color: var(--suave); margin: 0 0 20px; }
+  label.campo { display: block; margin-bottom: 18px; }
+  label.campo > span { display: block; font-weight: 600; margin-bottom: 4px; }
+  label.campo small { display: block; color: var(--suave); font-size: 13.5px; margin-bottom: 6px; }
+  textarea, select { width: 100%; background: var(--bg); color: var(--texto); border: 1px solid var(--borda); border-radius: 8px; padding: 10px; font: 14px/1.4 ui-monospace, Consolas, monospace; }
+  select { font-family: inherit; font-size: 15px; }
+  textarea { resize: vertical; min-height: 64px; }
+  textarea:focus, select:focus { outline: 2px solid var(--ouro); outline-offset: 1px; }
+  details.opc { margin-bottom: 18px; }
+  details.opc summary { cursor: pointer; color: var(--suave); }
+  .acoes { display: flex; gap: 10px; justify-content: flex-end; margin-top: 8px; }
+  .erro { background: #3a1d16; border: 1px solid var(--vermelho); color: #ffd4c8; border-radius: 8px; padding: 10px 12px; margin-bottom: 14px; display: none; }
+  .info-build { color: var(--suave); font-size: 13.5px; margin-top: 4px; min-height: 1em; }
+  .carregando { display: none; text-align: center; padding: 26px 0 8px; color: var(--suave); }
+  .spinner { width: 34px; height: 34px; border: 3px solid var(--borda); border-top-color: var(--ouro); border-radius: 50%; animation: gira 0.9s linear infinite; margin: 0 auto 12px; }
+  @keyframes gira { to { transform: rotate(360deg); } }
+
+  /* ---------- resultado ---------- */
+  #resultado { display: none; padding: 34px 0 80px; }
+  .topo { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .topo h1 { margin: 0; font-size: 30px; color: var(--ouro2); }
+  .meta { color: var(--suave); font-size: 14.5px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 6px; }
+  .chip { background: var(--painel); border: 1px solid var(--borda); border-radius: 999px; padding: 4px 12px; font-size: 14px; }
+  .chip.ruim { border-color: var(--vermelho); color: #ffc7b8; }
+  .chip.bom { border-color: #3f6b47; color: #c8ecd0; }
+  h2.sec { color: var(--ouro); font-size: 21px; margin: 38px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--borda); }
+  .resumo { background: var(--painel); border-left: 3px solid var(--ouro); border-radius: 0 var(--raio) var(--raio) 0; padding: 14px 18px; font-size: 17px; }
+  .proxima { color: var(--suave); margin-top: 10px; }
+  .proxima b { color: var(--texto); }
+  .cards { display: grid; gap: 12px; }
+  .card { background: var(--painel); border: 1px solid var(--borda); border-radius: var(--raio); padding: 16px 18px; }
+  .card h3 { margin: 0 0 4px; font-size: 18px; }
+  .card .num { color: var(--ouro); margin-right: 6px; }
+  .card p { margin: 4px 0; color: #d6cebf; }
+  .como { margin-top: 10px; background: var(--painel2); border-radius: 8px; padding: 10px 14px; }
+  .como b { color: var(--verde); font-size: 14px; text-transform: uppercase; letter-spacing: .05em; }
+  .como ol { margin: 6px 0 0; padding-left: 20px; }
+  .como li { margin: 3px 0; }
+  .slot { color: var(--suave); font-size: 13.5px; text-transform: uppercase; letter-spacing: .05em; }
+  .pq { margin: 6px 0 12px; }
+  .ops { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; }
+  .op { background: var(--bg); border: 1px solid var(--borda); border-top: 3px solid; border-radius: 8px; padding: 12px; display: flex; flex-direction: column; }
+  .op.perfeito { border-top-color: var(--ouro); }
+  .op.intermediario { border-top-color: var(--azul); }
+  .op.barato { border-top-color: var(--verde); }
+  .op .tier { font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--suave); }
+  .op h4 { margin: 2px 0 4px; color: var(--ouro2); font-size: 16px; }
+  .op p { font-size: 14px; color: var(--suave); margin: 0 0 6px; }
+  .op ul { margin: 0 0 10px; padding-left: 18px; font-size: 14px; flex: 1; }
+  .op .aviso { color: var(--vermelho); font-size: 12.5px; }
+  .op a.btn { text-align: center; text-decoration: none; padding: 9px 12px; font-size: 15px; }
+  details.comp { margin-top: 12px; }
+  details.comp summary { cursor: pointer; color: var(--suave); font-size: 14.5px; }
+  .lado { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+  .lado pre { margin: 0; white-space: pre-wrap; background: var(--bg); border: 1px solid var(--borda); border-radius: 8px; padding: 10px; font: 12.5px/1.45 ui-monospace, Consolas, monospace; color: #d6cebf; }
+  .lado h5 { margin: 0 0 4px; color: var(--suave); font-size: 13px; text-transform: uppercase; }
+  @media (max-width: 640px) { .lado { grid-template-columns: 1fr; } }
+  .vazio { color: var(--suave); }
+  .rodape { color: var(--suave); font-size: 13.5px; margin-top: 40px; }
+</style>
+</head>
+<body>
+
+<!-- ===================== Início ===================== -->
+<section class="hero" id="inicio">
+  <div class="container">
+    <h1>Descubra o que falta na sua build</h1>
+    <p class="lead">Compare seu personagem de Path of Exile 2 com a build que você está seguindo. Você recebe o que melhorar, por que melhorar e o link do trade pronto para comprar cada item.</p>
+    <button class="btn" id="abrir">Analisar minha build</button>
+    <div class="passos">
+      <div class="passo"><b>1. Build guia</b><span>No Mobalytics, clique em <i>Path of Building Code → Copy Code</i>.</span></div>
+      <div class="passo"><b>2. Seu personagem</b><span>No poe.ninja, copie o <i>Import Code for Path of Building</i>.</span></div>
+      <div class="passo"><b>3. Resultado</b><span>Resumo, prioridades, itens em 3 faixas de preço e o passo a passo para conseguir cada um.</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== Modal ===================== -->
+<div class="fundo" id="fundo" role="dialog" aria-modal="true" aria-labelledby="titulo-modal">
+  <div class="modal">
+    <h2 id="titulo-modal">Nova análise</h2>
+    <p class="sub">Cole os dois códigos. O resto é automático.</p>
+    <div class="erro" id="erro"></div>
+    <form id="form">
+      <label class="campo">
+        <span>Build que você quer seguir</span>
+        <small>Link do pobb.in ou código do Path of Building (Mobalytics → Path of Building Code → Copy Code).</small>
+        <textarea id="guia" required placeholder="https://pobb.in/..."></textarea>
+        <div class="info-build" id="info-guia"></div>
+      </label>
+      <label class="campo">
+        <span>Sua build</span>
+        <small>Código do Path of Building do seu personagem (poe.ninja → Import Code for Path of Building).</small>
+        <textarea id="meu" required placeholder="eNrt..."></textarea>
+        <div class="info-build" id="info-meu"></div>
+      </label>
+      <label class="campo">
+        <span>Etapa do guia</span>
+        <small>No automático, o programa escolhe a etapa mais parecida com o seu personagem.</small>
+        <select id="variante"><option value="">Automático (recomendado)</option></select>
+      </label>
+      <details class="opc" id="bloco-texto">
+        <summary>Opcional: texto da página do guia (melhora a análise com IA)</summary>
+        <label class="campo" style="margin-top:10px">
+          <small>Na página do guia, aperte Ctrl+A, Ctrl+C e cole aqui.</small>
+          <textarea id="texto-guia" style="min-height:90px"></textarea>
+        </label>
+      </details>
+      <label class="campo" id="bloco-motor" style="display:none">
+        <span>Quem analisa</span>
+        <select id="motor">
+          <option value="ia">Claude (IA): análise mais completa</option>
+          <option value="regras">Automático: comparação item a item, instantâneo</option>
+        </select>
+      </label>
+      <div class="acoes">
+        <button type="button" class="btn sec" id="cancelar">Cancelar</button>
+        <button type="submit" class="btn" id="analisar">Analisar</button>
+      </div>
+    </form>
+    <div class="carregando" id="carregando">
+      <div class="spinner"></div>
+      <div id="msg-carregando">Lendo as builds…</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== Resultado ===================== -->
+<section id="resultado">
+  <div class="container">
+    <div class="topo">
+      <div>
+        <h1 id="r-titulo"></h1>
+        <div class="meta" id="r-meta"></div>
+      </div>
+      <button class="btn sec" id="nova">Nova análise</button>
+    </div>
+    <div class="chips" id="r-chips"></div>
+
+    <h2 class="sec">Resumo</h2>
+    <div class="resumo" id="r-resumo"></div>
+    <p class="proxima" id="r-proxima"></p>
+
+    <h2 class="sec">O que melhorar primeiro</h2>
+    <div class="cards" id="r-prioridades"></div>
+
+    <h2 class="sec">Itens para trocar</h2>
+    <div class="cards" id="r-itens"></div>
+
+    <h2 class="sec">Gems e skills</h2>
+    <div class="cards" id="r-gems"></div>
+
+    <div id="r-extra"></div>
+    <p class="rodape">Os botões abrem o trade oficial da GGG em português, já filtrado: itens online, mais barato primeiro. Confira o preço antes de comprar.</p>
+  </div>
+</section>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const ROTULOS = { perfeito: "Perfeito", intermediario: "Intermediário", barato: "Barato" };
+
+// Cria elemento com texto seguro (nada vindo da build vira HTML).
+function el(tag, attrs = {}, ...filhos) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") e.className = v; else e.setAttribute(k, v);
+  }
+  for (const f of filhos.flat()) {
+    if (f == null || f === "") continue;
+    e.append(f instanceof Node ? f : document.createTextNode(String(f)));
+  }
+  return e;
+}
+
+async function api(rota, dados) {
+  const r = await fetch(rota, { method: dados ? "POST" : "GET", headers: { "Content-Type": "application/json" }, body: dados ? JSON.stringify(dados) : undefined });
+  const j = await r.json().catch(() => ({ erro: "Resposta inválida do servidor." }));
+  if (!r.ok) throw new Error(j.erro || "Erro no servidor.");
+  return j;
+}
+
+// ---------- modal ----------
+function abrirModal() { $("fundo").classList.add("aberto"); $("erro").style.display = "none"; setTimeout(() => $("guia").focus(), 50); }
+function fecharModal() { $("fundo").classList.remove("aberto"); }
+$("abrir").onclick = abrirModal;
+$("nova").onclick = abrirModal;
+$("cancelar").onclick = fecharModal;
+$("fundo").addEventListener("click", (e) => { if (e.target === $("fundo")) fecharModal(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") fecharModal(); });
+
+function mostrarErro(msg) { const e = $("erro"); e.textContent = msg; e.style.display = "block"; }
+
+api("/api/status").then((s) => { if (s.ia) $("bloco-motor").style.display = "block"; else $("motor").value = "regras"; }).catch(() => {});
+
+let ultimaLeitura = "", pedido = 0;
+async function lerVariantes() {
+  const guia = $("guia").value.trim(), meu = $("meu").value.trim();
+  if (!guia) return;
+  const chave = guia + "|" + meu;
+  if (chave === ultimaLeitura) return;
+  ultimaLeitura = chave;
+  const este = ++pedido;
+  $("info-guia").textContent = "Lendo…";
+  try {
+    const r = await api("/api/variantes", { guia, meu });
+    if (este !== pedido) return;  // chegou uma resposta mais nova
+
+    $("info-guia").textContent = `${r.guia.classe} / ${r.guia.ascendencia} · ${r.variantes.length} etapa(s)`;
+    if (r.meu) $("info-meu").textContent = `${r.meu.classe} / ${r.meu.ascendencia} · nível ${r.meu.nivel}`;
+    const sel = $("variante"), atual = sel.value;
+    sel.replaceChildren(el("option", { value: "" }, "Automático" + (r.sugerida ? ` (sugerida: ${r.sugerida})` : " (recomendado)")));
+    r.variantes.forEach((v) => sel.append(el("option", { value: v }, v)));
+    if (r.variantes.includes(atual)) sel.value = atual;
+  } catch (e) {
+    if (este !== pedido) return;
+    $("info-guia").textContent = "";
+    ultimaLeitura = "";
+    mostrarErro(e.message);
+  }
+}
+$("guia").addEventListener("change", lerVariantes);
+$("meu").addEventListener("change", lerVariantes);
+
+$("form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  $("erro").style.display = "none";
+  const motor = $("motor").value;
+  $("form").style.display = "none";
+  $("carregando").style.display = "block";
+  const msgs = motor === "ia"
+    ? ["Lendo as builds…", "Comparando com o guia…", "O Claude está analisando (1 a 3 minutos)…", "Montando os links do trade…"]
+    : ["Lendo as builds…", "Comparando item a item…", "Montando os links do trade…"];
+  let i = 0; $("msg-carregando").textContent = msgs[0];
+  const timer = setInterval(() => { i = Math.min(i + 1, msgs.length - 1); $("msg-carregando").textContent = msgs[i]; }, motor === "ia" ? 9000 : 1200);
+  try {
+    const r = await api("/api/analisar", {
+      guia: $("guia").value.trim(), meu: $("meu").value.trim(),
+      variante: $("variante").value, texto_guia: $("texto-guia").value, motor,
+    });
+    mostrarResultado(r);
+    fecharModal();
+  } catch (err) {
+    mostrarErro(err.message);
+  } finally {
+    clearInterval(timer);
+    $("form").style.display = "block";
+    $("carregando").style.display = "none";
+  }
+});
+
+// ---------- resultado ----------
+function como(passos) {
+  if (!passos || !passos.length) return null;
+  return el("div", { class: "como" }, el("b", {}, "Como conseguir"), el("ol", {}, passos.map((p) => el("li", {}, p))));
+}
+
+function chipRes(nome, v) {
+  if (v == null) return null;
+  return el("span", { class: "chip " + (v >= 75 ? "bom" : "ruim") }, `${nome} ${Math.round(v)}%`);
+}
+
+function linkSeguro(url) { return /^https:\/\/(www|br)\.pathofexile\.com\//.test(url) ? url : "#"; }
+
+function mostrarResultado(r) {
+  const a = r.analise, m = r.meu;
+  $("inicio").style.display = "none";
+  $("resultado").style.display = "block";
+  $("r-titulo").textContent = `${m.classe} / ${m.ascendencia} · nível ${m.nivel}`;
+  $("r-meta").textContent = `Guia: ${r.guia.classe} / ${r.guia.ascendencia} · etapa: ${a.variante_alvo} · liga: ${r.liga} · análise: ${r.motor === "ia" ? "Claude (IA)" : "automática"}`;
+
+  $("r-chips").replaceChildren(...[
+    m.vida != null ? el("span", { class: "chip" }, `Vida ${Math.round(m.vida)}`) : null,
+    m.es ? el("span", { class: "chip" }, `ES ${Math.round(m.es)}`) : null,
+    chipRes("Fire", m.fire), chipRes("Cold", m.cold), chipRes("Lightning", m.lightning),
+    m.spirit_livre != null ? el("span", { class: "chip " + (m.spirit_livre < 0 ? "ruim" : "bom") }, `Spirit livre ${Math.round(m.spirit_livre)}`) : null,
+  ].filter(Boolean));
+
+  $("r-resumo").textContent = a.resumo;
+  $("r-proxima").replaceChildren(el("b", {}, "Próxima etapa: "), a.proxima_etapa || "");
+
+  const pri = (a.prioridades || []).map((p, i) =>
+    el("div", { class: "card" }, el("h3", {}, el("span", { class: "num" }, `${i + 1}.`), p.titulo), el("p", {}, p.detalhe), como(p.como_conseguir)));
+  $("r-prioridades").replaceChildren(...(pri.length ? pri : [el("p", { class: "vazio" }, "Nada urgente.")]));
+
+  const itens = (r.itens || []).map((it) => {
+    const ops = el("div", { class: "ops" }, it.opcoes.map((op) =>
+      el("div", { class: "op " + op.tier },
+        el("div", { class: "tier" }, ROTULOS[op.tier] || op.tier),
+        el("h4", {}, op.unico || (it.categoria.startsWith("flask") ? "Mágico ou raro" : "Raro")),
+        el("p", {}, op.descricao),
+        el("ul", {}, op.mods.map((md) => el("li", {}, md.texto_pedido + (md.minimo ? ` ≥ ${md.minimo}` : ""),
+          md.stat_id ? null : el("span", { class: "aviso" }, " (filtre à mão no trade)")))),
+        el("a", { class: "btn", href: linkSeguro(op.url), target: "_blank", rel: "noopener" }, "Buscar no trade ↗"))));
+    let comp = null;
+    if (it.item_atual || it.item_guia) {
+      comp = el("details", { class: "comp" }, el("summary", {}, "Comparar: seu item × item do guia"),
+        el("div", { class: "lado" },
+          el("div", {}, el("h5", {}, "Seu item"), el("pre", {}, it.item_atual || "(slot vazio)")),
+          el("div", {}, el("h5", {}, "Item do guia"), el("pre", {}, it.item_guia || "(não informado)"))));
+    }
+    return el("div", { class: "card" },
+      el("div", { class: "slot" }, `#${it.prioridade} · ${it.slot}`),
+      el("p", { class: "pq" }, el("b", {}, "Por quê: "), it.motivo),
+      ops, como(it.como_conseguir), comp);
+  });
+  $("r-itens").replaceChildren(...(itens.length ? itens : [el("p", { class: "vazio" }, "Seus itens já estão no nível do guia nesta etapa.")]));
+
+  const gems = (a.gems || []).map((g) => el("div", { class: "card" }, el("h3", {}, g.skill), el("p", {}, g.acao), como(g.como_conseguir)));
+  $("r-gems").replaceChildren(...(gems.length ? gems : [el("p", { class: "vazio" }, "Gems iguais às do guia.")]));
+
+  const extra = [];
+  if ((a.passivas || []).length) extra.push(el("h2", { class: "sec" }, "Passivas"), el("div", { class: "card" }, el("ul", {}, a.passivas.map((p) => el("li", {}, p)))));
+  if ((a.outras_dicas || []).length) extra.push(el("h2", { class: "sec" }, "Outras dicas"), el("div", { class: "card" }, el("ul", {}, a.outras_dicas.map((p) => el("li", {}, p)))));
+  $("r-extra").replaceChildren(...extra);
+  window.scrollTo(0, 0);
+}
+</script>
+</body>
+</html>
